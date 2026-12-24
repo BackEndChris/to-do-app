@@ -12,6 +12,9 @@ export function Popup() {
     if (card.current) window.desktop?.resizePopup(card.current.offsetHeight);
   }, [data, error]);
 
+  // Render nothing until loaded, so the desktop window only appears once it has content.
+  if (!data && !error) return null;
+
   return (
     <div className="popup" ref={card}>
       <header>

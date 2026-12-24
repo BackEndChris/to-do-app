@@ -29,6 +29,7 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--accent);
 .add { display: flex; gap: 8px; }
 .add > input:first-child { flex: 1; }
 .add.wrap { flex-wrap: wrap; margin-bottom: 20px; }
+.add.wrap > input:first-child { flex-basis: 100%; }
 .inline { display: flex; align-items: center; gap: 6px; color: var(--dim); }
 .inline input { width: 64px; }
 h2 { font-size: 15px; margin: 28px 0 8px; }

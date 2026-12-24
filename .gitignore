@@ -16,3 +16,4 @@ exports/
 *.dump
 *.backup
 *.sql.gz
+.claude/
