@@ -1,0 +1,20 @@
+# Throwaway database for development and tests. Your personal data does not live here.
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: todo
+      POSTGRES_PASSWORD: todo_dev
+      POSTGRES_DB: todo_dev
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U todo -d todo_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:
