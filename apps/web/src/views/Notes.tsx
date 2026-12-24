@@ -5,7 +5,10 @@ import { useData } from '../hooks';
 export function Notes() {
   const { data, error, run } = useData(api.notes);
   const [selected, setSelected] = useState<number>();
-  const note = data?.find((n) => n.id === selected) ?? data?.[0];
+  // What has been typed wins over the loaded list, which may not include the latest save yet.
+  const [drafts, setDrafts] = useState<Record<number, Draft>>({});
+  const notes = data?.map((n) => ({ ...n, ...drafts[n.id] }));
+  const note = notes?.find((n) => n.id === selected) ?? notes?.[0];
 
   return (
     <>
@@ -16,7 +19,7 @@ export function Notes() {
         >
           New note
         </button>
-        {data?.map((n) => (
+        {notes?.map((n) => (
           <button key={n.id} className={n.id === note?.id ? 'chip on' : 'chip'} onClick={() => run(async () => setSelected(n.id))}>
             {n.title || 'Untitled'}
           </button>
@@ -24,16 +27,25 @@ export function Notes() {
       </div>
       {error && <p className="error">{error}</p>}
       {data?.length === 0 && <p className="empty">Nothing written yet.</p>}
-      {note && <Editor key={note.id} note={note} onDelete={() => run(() => api.deleteNote(note.id))} />}
+      {note && (
+        <Editor
+          key={note.id}
+          note={note}
+          onChange={(draft) => setDrafts((all) => ({ ...all, [note.id]: draft }))}
+          onDelete={() => run(() => api.deleteNote(note.id))}
+        />
+      )}
     </>
   );
 }
 
+type Draft = Pick<Note, 'title' | 'body'>;
+
 /** Saves shortly after typing stops, and immediately when the note is left. */
-function Editor({ note, onDelete }: { note: Note; onDelete: () => void }) {
-  const [draft, setDraft] = useState({ title: note.title, body: note.body });
+function Editor({ note, onChange, onDelete }: { note: Note; onChange: (draft: Draft) => void; onDelete: () => void }) {
+  const draft = { title: note.title, body: note.body };
   const [failed, setFailed] = useState(false);
-  const pending = useRef<{ title: string; body: string } | null>(null);
+  const pending = useRef<Draft | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const flush = useRef(async () => {
@@ -45,6 +57,7 @@ function Editor({ note, onDelete }: { note: Note; onDelete: () => void }) {
       await api.updateNote(note.id, changes);
       setFailed(false);
     } catch {
+      pending.current ??= changes;
       setFailed(true);
     }
   }).current;
@@ -59,8 +72,8 @@ function Editor({ note, onDelete }: { note: Note; onDelete: () => void }) {
     };
   }, [flush]);
 
-  function change(next: typeof draft) {
-    setDraft(next);
+  function change(next: Draft) {
+    onChange(next);
     pending.current = next;
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, 500);
